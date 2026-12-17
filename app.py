@@ -16,6 +16,8 @@ from c2m.project import Project
 from c2m.story import CAMERAS, dialogue_to_text, estimate_duration, text_to_dialogue
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+for _n in ("httpx", "httpcore", "urllib3", "huggingface_hub", "filelock"):
+    logging.getLogger(_n).setLevel(logging.WARNING)
 CFG = load_config()
 SHOT_COLS = ["id", "page", "dialogue (Speaker: words | ...)", "camera", "seconds", "motion prompt", "description"]
 

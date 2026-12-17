@@ -30,6 +30,8 @@ def main():
     a = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    for _n in ("httpx", "httpcore", "urllib3", "huggingface_hub", "filelock"):
+        logging.getLogger(_n).setLevel(logging.WARNING)
     ov: dict = {}
     if a.backend:
         ov.setdefault("animate", {})["backend"] = a.backend
