@@ -92,7 +92,9 @@ Return ONLY JSON with these keys:
 "motion_prompt": 1-2 sentences describing how things MOVE in this shot (characters, objects, effects, camera), present tense,
 "camera": one of {cams},
 "mood": one or two words.
-Use the known character names when you recognise them."""
+Use the known character names when you recognise them.
+The comic is in {language}: copy the dialogue in {language} using its original script exactly as printed.
+Write description and motion_prompt in English."""
 
 
 def gemini_available() -> bool:
@@ -135,7 +137,8 @@ def enhance_with_gemini(shots: list[dict], characters: list[dict], cfg: dict, pr
             progress(i / max(1, len(shots)), f"AI reading panel {i+1}/{len(shots)}")
         ocr = dialogue_to_text(s["dialogue"]) or "none"
         parts = ref_parts + [
-            {"text": PROMPT.format(chars=char_names, ocr=ocr, prev=prev, cams=", ".join(CAMERAS))},
+            {"text": PROMPT.format(chars=char_names, ocr=ocr, prev=prev, cams=", ".join(CAMERAS),
+                                  language=cfg.get("language_name", "English"))},
             {"inline_data": {"mime_type": "image/jpeg", "data": _img_b64(s["image"])}},
         ]
         try:

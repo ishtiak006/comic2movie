@@ -28,6 +28,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
             cfg = deep_merge(cfg, yaml.safe_load(f) or {})
     if overrides:
         cfg = deep_merge(cfg, overrides)
+    apply_language(cfg)
     pdir = Path(cfg["projects_dir"])
     if not pdir.is_absolute():
         pdir = ROOT / pdir
@@ -42,3 +43,26 @@ def has_gpu() -> bool:
         return torch.cuda.is_available()
     except Exception:
         return False
+
+
+LANGUAGES = {
+    "en": {"name": "English", "ocr": ["en"], "voices": ["en-US-GuyNeural", "en-US-JennyNeural", "en-US-ChristopherNeural",
+                                                         "en-US-MichelleNeural", "en-US-EricNeural", "en-US-AnaNeural"],
+           "narrator": "en-US-AriaNeural"},
+    "hi": {"name": "Hindi", "ocr": ["hi", "en"], "voices": ["hi-IN-MadhurNeural", "hi-IN-SwaraNeural"],
+           "narrator": "hi-IN-SwaraNeural"},
+    "bn": {"name": "Bengali", "ocr": ["bn", "en"], "voices": ["bn-BD-PradeepNeural", "bn-BD-NabanitaNeural",
+                                                              "bn-IN-BashkarNeural", "bn-IN-TanishaaNeural"],
+           "narrator": "bn-BD-NabanitaNeural"},
+}
+
+
+def apply_language(cfg: dict) -> dict:
+    """Set text-reading languages and voices from cfg['language']."""
+    lang = LANGUAGES.get(cfg.get("language", "en"), LANGUAGES["en"])
+    cfg.setdefault("text", {})["ocr_languages"] = lang["ocr"]
+    cfg.setdefault("audio", {})["default_voice"] = lang["voices"][0]
+    cfg["audio"]["narrator_voice"] = lang["narrator"]
+    cfg["audio"]["voices"] = lang["voices"]
+    cfg["language_name"] = lang["name"]
+    return cfg

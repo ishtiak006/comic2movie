@@ -2,7 +2,11 @@
 
 projects_dir: projects
 
+language: en                  # en | hi | bn  (sets text reading + voices)
+
 comic:
+  panel_detector: auto        # auto (AI YOLO model, falls back to basic) | yolo | cv
+  pages: ""                   # pages to use, e.g. "2-7" or "2-7,9" (empty = all)
   reading_order: ltr          # ltr = western comics, rtl = manga
   pdf_dpi: 150                # render quality for PDF pages
   min_panel_area: 0.02        # ignore boxes smaller than 2% of a page

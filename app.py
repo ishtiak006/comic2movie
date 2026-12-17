@@ -11,7 +11,7 @@ import gradio as gr
 from c2m import pipeline
 from c2m.animate import BACKENDS
 from c2m.characters import VOICES, add_character, remove_character
-from c2m.config import deep_merge, has_gpu, load_config
+from c2m.config import LANGUAGES, apply_language, deep_merge, has_gpu, load_config
 from c2m.project import Project
 from c2m.story import CAMERAS, dialogue_to_text, estimate_duration, text_to_dialogue
 
@@ -27,6 +27,13 @@ def _proj(name: str) -> Project:
     if not name:
         raise gr.Error("Create or open a project first (tab 1).")
     return Project(Path(CFG["projects_dir"]) / name)
+
+
+def _cfg(proj: Project, extra: dict | None = None) -> dict:
+    """Global settings + this project's language + any per-run changes."""
+    cfg = deep_merge(CFG, {"language": proj.state.get("language", CFG.get("language", "en"))})
+    cfg = deep_merge(cfg, extra or {})
+    return apply_language(cfg)
 
 
 def _projects():
@@ -68,12 +75,15 @@ def open_project(new_name, existing, continue_from):
             gr.update(choices=[""] + _projects()))
 
 
-def read_comic(pname, files, rtl, progress=gr.Progress()):
+def read_comic(pname, files, rtl, language, pages, progress=gr.Progress()):
     proj = _proj(pname)
     if not files:
         raise gr.Error("Upload a comic file (PDF, CBZ, ZIP or images).")
     paths = [f if isinstance(f, str) else f.name for f in files]
-    cfg = deep_merge(CFG, {"comic": {"reading_order": "rtl" if rtl else "ltr"}})
+    proj.state["language"] = language
+    proj.state["pages_spec"] = pages or ""
+    proj.save()
+    cfg = _cfg(proj, {"comic": {"reading_order": "rtl" if rtl else "ltr", "pages": pages or ""}})
     pipeline.read_comic(proj, paths, cfg, progress)
     return _everything(proj)
 
@@ -93,7 +103,7 @@ def save_shots(pname, rows):
         try:
             s["duration"] = max(1.0, float(r[4]))
         except (TypeError, ValueError):
-            s["duration"] = estimate_duration(s["dialogue"], CFG)
+            s["duration"] = estimate_duration(s["dialogue"], _cfg(proj))
         s["motion_prompt"] = str(r[5] or "")
         s["description"] = str(r[6] or "")
         keep.append(s)
@@ -106,7 +116,7 @@ def ai_shots(pname, key, progress=gr.Progress()):
     proj = _proj(pname)
     if key and key.strip():
         os.environ["GEMINI_API_KEY"] = key.strip()
-    pipeline.ai_enhance(proj, CFG, progress)
+    pipeline.ai_enhance(proj, _cfg(proj), progress)
     return _shot_rows(proj), "AI shot list ready. Check and edit it, then press Save."
 
 
@@ -126,7 +136,7 @@ def del_char(pname, name):
 def render(pname, backend, height, steps, remove_mode, subtitles, music, ai_music, ai_upscale,
            progress=gr.Progress()):
     proj = _proj(pname)
-    cfg = deep_merge(CFG, {
+    cfg = _cfg(proj, {
         "animate": {"backend": backend, "steps": int(steps)},
         "video": {"output_height": int(height)},
         "text": {"remove": remove_mode},
@@ -157,7 +167,12 @@ def build_ui():
             open_btn = gr.Button("Create / open project", variant="primary")
             gr.Markdown("---")
             files = gr.File(label="Comic file(s): PDF, CBZ, ZIP or page images", file_count="multiple")
-            rtl = gr.Checkbox(label="Manga (read right → left)")
+            with gr.Row():
+                language = gr.Dropdown(label="Comic language (text reading + voices)",
+                                       choices=[(v["name"], k) for k, v in LANGUAGES.items()],
+                                       value=CFG.get("language", "en"))
+                pages = gr.Textbox(label="Pages to use (optional)", placeholder="e.g. 2-7  (one story = one episode)")
+                rtl = gr.Checkbox(label="Manga (read right → left)")
             read_btn = gr.Button("Read comic: find panels and text", variant="primary")
             previews = gr.Gallery(label="Detected panels (red boxes)", columns=3, height=420)
 
@@ -210,7 +225,7 @@ def build_ui():
 
         everything = [pname, status, previews, panel_gallery, shots, c_table, c_gallery, video]
         open_btn.click(open_project, [new_name, existing, cont], everything + [existing, cont])
-        read_btn.click(read_comic, [pname, files, rtl], everything)
+        read_btn.click(read_comic, [pname, files, rtl, language, pages], everything)
         c_add.click(add_char, [pname, c_name, c_voice, c_desc, c_imgs], [c_table, c_gallery])
         c_del.click(del_char, [pname, c_name], [c_table, c_gallery])
         save_btn.click(save_shots, [pname, shots], [shots, shot_msg])

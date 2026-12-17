@@ -64,5 +64,6 @@ def voice_for(project: Project, speaker: str, cfg: dict) -> str:
     for c in project.state.get("characters", []):
         if c["name"].lower() == speaker.lower():
             return c.get("voice") or cfg["audio"]["default_voice"]
-    # unknown speaker: pick a stable voice from the name
-    return VOICES[sum(map(ord, speaker)) % 6]
+    # unknown speaker: pick a stable voice (in the comic's language) from the name
+    pool = cfg["audio"].get("voices") or VOICES[:6]
+    return pool[sum(map(ord, speaker)) % len(pool)]

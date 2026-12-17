@@ -103,7 +103,59 @@ def _reading_order(boxes, rtl):
     return ordered
 
 
-def detect_panels(page_path: str | Path, rtl: bool = False, min_panel_area: float = 0.02) -> list[tuple[int, int, int, int]]:
+_YOLO = "unset"
+
+
+def _yolo_model():
+    """YOLOv12 comic-panel detector (mosesb/best-comic-panel-detection). Handles photographed,
+    curved or colourful pages far better than the gutter method. None if unavailable."""
+    global _YOLO
+    if _YOLO == "unset":
+        _YOLO = None
+        try:
+            from huggingface_hub import hf_hub_download
+            from ultralytics import YOLO
+
+            path = hf_hub_download("mosesb/best-comic-panel-detection", "best.pt")
+            _YOLO = YOLO(path)
+        except Exception as e:  # no internet / not installed
+            import logging
+
+            logging.getLogger("c2m").warning("YOLO panel detector unavailable (%s); using basic detector", e)
+    return _YOLO
+
+
+def _yolo_panels(page_path, min_area, rtl, conf=0.25):
+    model = _yolo_model()
+    if model is None:
+        return None
+    res = model.predict(str(page_path), conf=conf, iou=0.5, imgsz=1024, verbose=False)[0]
+    boxes = [tuple(int(v) for v in b) for b in res.boxes.xyxy.cpu().numpy().tolist()]
+    boxes = [b for b in boxes if (b[2] - b[0]) * (b[3] - b[1]) >= min_area]
+    # drop boxes mostly inside a bigger one (duplicates / nested detections)
+    boxes.sort(key=lambda b: -(b[2] - b[0]) * (b[3] - b[1]))
+    keep = []
+    for b in boxes:
+        area = (b[2] - b[0]) * (b[3] - b[1])
+        if any(max(0, min(b[2], k[2]) - max(b[0], k[0])) * max(0, min(b[3], k[3]) - max(b[1], k[1])) > 0.7 * area
+               for k in keep):
+            continue
+        keep.append(b)
+    return _reading_order(keep, rtl)
+
+
+def detect_panels(page_path: str | Path, rtl: bool = False, min_panel_area: float = 0.02,
+                  detector: str = "auto") -> list[tuple[int, int, int, int]]:
+    if detector in ("auto", "yolo"):
+        img0 = cv2.imread(str(page_path))
+        if img0 is not None:
+            boxes = _yolo_panels(page_path, min_panel_area * img0.shape[0] * img0.shape[1], rtl)
+            if boxes:
+                return boxes
+    return _cv_panels(page_path, rtl, min_panel_area)
+
+
+def _cv_panels(page_path, rtl=False, min_panel_area=0.02):
     img = cv2.imread(str(page_path))
     if img is None:
         raise ValueError(f"Cannot read image {page_path}")

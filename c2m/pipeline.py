@@ -46,13 +46,14 @@ def read_comic(proj: Project, files: list[str], cfg: dict, progress=None) -> lis
     _p(progress, 0.02, "Reading comic pages")
     proj.reset_dir("pages")
     proj.reset_dir("panels")
-    pages = load_comic(files, proj.path("pages"), cfg["comic"]["pdf_dpi"])
+    pages = load_comic(files, proj.path("pages"), cfg["comic"]["pdf_dpi"], cfg["comic"].get("pages"))
     proj.state["pages"] = pages
 
     all_panels, previews = [], []
     for i, pg in enumerate(pages):
         _p(progress, 0.05 + 0.35 * i / len(pages), f"Finding panels on page {i+1}/{len(pages)}")
-        boxes = panels.detect_panels(pg, rtl=rtl, min_panel_area=cfg["comic"]["min_panel_area"])
+        boxes = panels.detect_panels(pg, rtl=rtl, min_panel_area=cfg["comic"]["min_panel_area"],
+                                     detector=cfg["comic"].get("panel_detector", "auto"))
         all_panels += panels.crop_panels(pg, boxes, proj.path("panels"), i)
         previews.append(panels.draw_panels(pg, boxes, proj.path("panels", f"preview_{i:03d}.jpg")))
 

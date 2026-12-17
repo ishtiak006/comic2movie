@@ -21,6 +21,8 @@ def main():
     mk.add_argument("--name", default="my_movie")
     mk.add_argument("--continue-from", default=None, help="name of a previous project (sequel)")
     mk.add_argument("--backend", default=None, help="auto | kenburns | ltx | wan | cogvideox")
+    mk.add_argument("--language", default=None, help="en | hi | bn")
+    mk.add_argument("--pages", default=None, help='pages to use, e.g. "2-7"')
     mk.add_argument("--rtl", action="store_true", help="manga reading order (right to left)")
     mk.add_argument("--music", default=None, help="background music file")
     mk.add_argument("--ai-music", action="store_true")
@@ -39,6 +41,10 @@ def main():
         ov.setdefault("comic", {})["reading_order"] = "rtl"
     if a.height:
         ov.setdefault("video", {})["output_height"] = a.height
+    if a.language:
+        ov["language"] = a.language
+    if a.pages:
+        ov.setdefault("comic", {})["pages"] = a.pages
     cfg = load_config(a.config, ov)
 
     proj = pipeline.new_project(cfg, a.name, a.continue_from)

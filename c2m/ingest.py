@@ -21,8 +21,26 @@ def _save_page(img: Image.Image, out_dir: Path, idx: int) -> str:
     return str(p)
 
 
-def load_comic(inputs: list[str | Path], out_dir: str | Path, pdf_dpi: int = 150) -> list[str]:
-    """Return a list of page image paths, in order."""
+def parse_pages(spec: str | None) -> set[int] | None:
+    """'2-7,9' -> {2,3,4,5,6,7,9} (1-based page numbers). Empty -> None (all pages)."""
+    if not spec or not str(spec).strip():
+        return None
+    out: set[int] = set()
+    for part in str(spec).replace(" ", "").split(","):
+        if not part:
+            continue
+        if "-" in part:
+            a, b = part.split("-", 1)
+            out.update(range(int(a), int(b) + 1))
+        else:
+            out.add(int(part))
+    return out
+
+
+def load_comic(inputs: list[str | Path], out_dir: str | Path, pdf_dpi: int = 150,
+               pages_spec: str | None = None) -> list[str]:
+    """Return a list of page image paths, in order. pages_spec like '2-7' keeps only those pages."""
+    wanted = parse_pages(pages_spec)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pages: list[str] = []
@@ -44,7 +62,9 @@ def load_comic(inputs: list[str | Path], out_dir: str | Path, pdf_dpi: int = 150
 
             doc = pymupdf.open(str(f))
             zoom = pdf_dpi / 72.0
-            for page in doc:
+            for pno, page in enumerate(doc):
+                if wanted and (pno + 1) not in wanted:
+                    continue
                 pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
                 img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
                 pages.append(_save_page(img, out_dir, len(pages)))
@@ -68,6 +88,8 @@ def load_comic(inputs: list[str | Path], out_dir: str | Path, pdf_dpi: int = 150
                         pages.append(_save_page(Image.open(fh), out_dir, len(pages)))
         elif ext in IMAGE_EXT:
             pages.append(_save_page(Image.open(f), out_dir, len(pages)))
+    if wanted and not any(f.suffix.lower() == ".pdf" for f in files):
+        pages = [p for i, p in enumerate(pages) if (i + 1) in wanted]
     if not pages:
         raise ValueError("No comic pages found. Upload a PDF, CBZ, ZIP or image files.")
     return pages
