@@ -1,0 +1,45 @@
+# Series definition: one comic file -> several episodes, made one by one.
+# Character reference images are cut from the comic itself (page + box as fractions of the page).
+title: Billoo and Super Hero Sabu
+source: billoo-and-super-hero-sabu.pdf   # file name to look for (Kaggle input folder, or give --comic)
+language: en
+characters:
+  - name: Billoo
+    voice: en-IN-PrabhatNeural
+    description: teenage boy, black hair covering his eyes, white hat, checked shirt
+    page: 4
+    box: [0.861, 0.416, 0.987, 0.634]
+  - name: Jozi
+    voice: en-IN-NeerjaNeural
+    description: young woman, black ponytail, red top with blue scarf
+    page: 4
+    box: [0.588, 0.465, 0.826, 0.634]
+  - name: Chanderji
+    voice: en-US-ChristopherNeural
+    description: old man, white hair, glasses, white kurta and dark waistcoat
+    page: 4
+    box: [0.084, 0.139, 0.364, 0.327]
+  - name: Sabu
+    voice: en-US-GuyNeural
+    description: huge bald muscular giant from Jupiter, earring, blue jeans
+    page: 4
+    box: [0.602, 0.673, 0.826, 0.941]
+episodes:
+  - id: 1
+    title: Billoo & Super Hero Sabu
+    pages: "2-8"
+    skip_regions:            # drop panels whose centre is inside these areas (page, box)
+      - {page: 2, box: [0.0, 0.0, 0.37, 1.0]}   # cartoonist bio column
+      - {page: 2, box: [0.0, 0.86, 1.0, 1.0]}   # copyright strip
+  - id: 2
+    title: Good Luck
+    pages: "9-15"
+  - id: 3
+    title: Champu's Performance
+    pages: "16-20"
+  - id: 4
+    title: Justice
+    pages: "21-25"
+  - id: 5
+    title: Meeting Ruston
+    pages: "26-31"

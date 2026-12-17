@@ -144,15 +144,25 @@ def _yolo_panels(page_path, min_area, rtl, conf=0.25):
     return _reading_order(keep, rtl)
 
 
+def _drop_containers(boxes):
+    """Remove boxes that wrap two or more other boxes (e.g. a whole-page box)."""
+    def inside(a, b):  # a mostly inside b
+        ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        return ix > 0.8 * (a[2] - a[0]) * (a[3] - a[1])
+    return [b for b in boxes if sum(1 for o in boxes if o is not b and inside(o, b)) < 2]
+
+
 def detect_panels(page_path: str | Path, rtl: bool = False, min_panel_area: float = 0.02,
                   detector: str = "auto") -> list[tuple[int, int, int, int]]:
+    boxes = None
     if detector in ("auto", "yolo"):
         img0 = cv2.imread(str(page_path))
         if img0 is not None:
             boxes = _yolo_panels(page_path, min_panel_area * img0.shape[0] * img0.shape[1], rtl)
-            if boxes:
-                return boxes
-    return _cv_panels(page_path, rtl, min_panel_area)
+    if not boxes:
+        boxes = _cv_panels(page_path, rtl, min_panel_area)
+    kept = _drop_containers(boxes)
+    return kept or boxes
 
 
 def _cv_panels(page_path, rtl=False, min_panel_area=0.02):
