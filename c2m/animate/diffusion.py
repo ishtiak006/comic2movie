@@ -14,7 +14,8 @@ from ..ffmpeg_utils import FrameWriter
 
 log = logging.getLogger("c2m")
 NEGATIVE = ("worst quality, blurry, jittery, distorted, deformed face, extra limbs, "
-            "morphing, flickering, text, watermark, static image")
+            "morphing, flickering, text, watermark, static image, extra person, new character appearing, "
+            "duplicate character, ghosting")
 
 
 def _torch():
