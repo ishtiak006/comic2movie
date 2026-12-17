@@ -1,0 +1,13 @@
+# Extra packages for AI animation on a GPU (Kaggle / Colab / NVIDIA PC).
+# torch is already installed on Kaggle and Colab.
+-r requirements.txt
+diffusers>=0.35
+transformers>=4.51
+accelerate
+sentencepiece
+ftfy
+imageio
+easyocr
+spandrel
+huggingface_hub
+scipy

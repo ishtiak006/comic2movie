@@ -1,0 +1,48 @@
+# Comic2Movie settings. Every value can also be changed in the app.
+
+projects_dir: projects
+
+comic:
+  reading_order: ltr          # ltr = western comics, rtl = manga
+  pdf_dpi: 150                # render quality for PDF pages
+  min_panel_area: 0.02        # ignore boxes smaller than 2% of a page
+
+text:
+  ocr: auto                   # auto | easyocr | none
+  ocr_languages: [en]
+  remove: bubble              # bubble | text | none  (clean speech bubbles off the frame)
+
+story:
+  ai: auto                    # auto | gemini | none   (gemini needs GEMINI_API_KEY)
+  gemini_model: gemini-2.5-flash
+  min_shot_seconds: 3.0
+  max_shot_seconds: 8.0
+  style_prompt: "high quality 2D animation, comic book style, smooth natural motion"
+
+video:
+  width: 1280                 # working frame size (16:9)
+  height: 720
+  fps: 24
+  output_height: 1080         # final upscale target: 720 or 1080
+  fade_seconds: 0.25
+
+animate:
+  backend: auto               # auto | kenburns | ltx | wan | cogvideox
+  fallback: kenburns          # used for any shot where the AI model fails
+  steps: 30
+  seed: 42
+  ltx_model: Lightricks/LTX-Video
+  wan_model: Wan-AI/Wan2.2-TI2V-5B-Diffusers
+  cogvideox_model: THUDM/CogVideoX-5b-I2V
+
+audio:
+  tts: edge                   # edge | none
+  default_voice: en-US-GuyNeural
+  narrator_voice: en-US-AriaNeural
+  music_volume: 0.15
+  subtitles: true
+
+upscale:
+  ai: false                   # true = Real-ESRGAN on GPU (slow), false = fast Lanczos
+  model_repo: ai-forever/Real-ESRGAN
+  model_file: RealESRGAN_x2.pth
